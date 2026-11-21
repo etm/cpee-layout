@@ -205,7 +205,7 @@ function WfAdaptor(theme_base,doit) { // Controller {{{
   this.draw_element = function(type,id,label,opts = {}) {
     let pos = {'row': 1,'col': 1};
     let block = { 'max': {'row': pos.row, 'col': pos.col}, 'endnodes': [], 'svg': $X('<g class="group" xmlns="http://www.w3.org/2000/svg"/>') };
-    let g = illustrator.draw.draw_symbol(type, id, label, pos.row, pos.row, pos.row, pos.col, block.svg, false, opts.info || {}, {});
+    let g = illustrator.draw.draw_symbol(type, id, label, pos.row, pos.row, pos.row, pos.col, block.svg, false, opts.info || {}, opts.style || {});
     if (opts.state) { g.children('g').attr('class','activities ' + opts.state); }
     self.illustrator.set_svg(block, illustrator.theme_gap.left, 20.8); // a single symbol needs more space on top
     return g;
