@@ -320,6 +320,17 @@ If your icon has **no label and no state variation**, skip the `part-*` wrapping
 and just put shapes directly under `<svg>` — that's what most simple icons (`start.svg`,
 `stop.svg`, `escape.svg`, the original `critical.svg`) do.
 
+**Endpoint icons** (from `get_symbol`, e.g. the icons of cpee-resources) replace parts of
+the theme's call symbol, part by part:
+
+* Only `part-normal` (or no `part-*` groups at all, then everything is the normal part):
+  the icon has no place for a label, so **no label is drawn**, also in themes with labels
+  (`compact`). The theme's start, middle and end are dropped.
+* Otherwise each part the icon brings replaces the theme's part; missing parts come from
+  the theme. Without a `part-start`, the icon's `part-normal` is used as start (clipped like
+  the theme's start). With a `part-middle` but no `part-end`, the theme's end is dropped as
+  well, so the middle is not clipped after the label.
+
 ---
 
 ## 7. Styling Elements - CSS class reference
