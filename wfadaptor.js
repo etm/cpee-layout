@@ -207,7 +207,17 @@ function WfAdaptor(theme_base,doit) { // Controller {{{
     let block = { 'max': {'row': pos.row, 'col': pos.col}, 'endnodes': [], 'svg': $X('<g class="group" xmlns="http://www.w3.org/2000/svg"/>') };
     let g = illustrator.draw.draw_symbol(type, id, label, pos.row, pos.row, pos.row, pos.col, block.svg, false, opts.info || {}, opts.style || {});
     if (opts.state) { g.children('g').attr('class','activities ' + opts.state); }
-    self.illustrator.set_svg(block, illustrator.theme_gap.left, 20.8); // a single symbol needs more space on top
+    illustrator.set_svg(block, illustrator.theme_gap.left, illustrator.theme_gap.top);
+    let s = illustrator.dim.symbols[pos.row][pos.col];
+    let size = 2 * illustrator.conn_center;
+    let box = { x1: illustrator.gap.left, y1: illustrator.gap.top, x2: illustrator.gap.left + s.x + s.width - (illustrator.width - size), y2: illustrator.gap.top + size };
+    let lab = illustrator.dim.labels[pos.row + ',' + pos.col];
+    if (lab && illustrator.svg.container[0].getScreenCTM()) {
+      let b = illustrator.draw.get_box(lab);
+      box = { x1: Math.min(box.x1,b.x), y1: Math.min(box.y1,b.y), x2: Math.max(box.x2,b.x + b.width), y2: Math.max(box.y2,b.y + b.height) };
+    }
+    illustrator.svg.container.attr('viewBox',(box.x1 - 1) + ' ' + (box.y1 - 1) + ' ' + (box.x2 - box.x1 + 2) + ' ' + (box.y2 - box.y1 + 2));
+    illustrator.svg.container.attr('width',box.x2 - box.x1 + 2).attr('height',box.y2 - box.y1 + 2);
     return g;
   }
 
