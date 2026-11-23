@@ -239,6 +239,7 @@ function WfAdaptor(theme_base,doit) { // Controller {{{
 
 // WfIllustrator:
 // Is in charge of displaying the Graph. It is further able insert and remove elements with given ID's from the illustration.
+var wfadaptor_containers = 0;
 function WfIllustrator(wf_adaptor) { // View  {{{
   // Variable {{{
     // the drawing starts with row 1 and column 1 at 0,0; set_svg moves it by
@@ -284,6 +285,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
   } // }}}
   this.set_svg_container = function(con) { // {{{
     self.svg.container = con;
+    self.svg.clips = '-' + (++wfadaptor_containers);
     self.svg.container.append($X('<defs xmlns="http://www.w3.org/2000/svg">' +
       '  <marker id="arrow" viewBox="0 0 10 10" refX="28.5" refY="5" orient="auto" markerUnits="strokeWidth" markerWidth="14" markerHeight="3.5">' +
       '    <path d="m 2 2 l 6 3 l -6 3 z"/>' +
@@ -303,10 +305,10 @@ function WfIllustrator(wf_adaptor) { // View  {{{
       '  <marker id="arrowdiagrev" viewBox="0 0 10 10" refX="24.5" refY="5" orient="auto-start-reverse" markerUnits="strokeWidth" markerWidth="14" markerHeight="3.5">' +
       '    <path d="m 2 2 l 6 3 l -6 3 z"/>' +
       '  </marker>' +
-      '  <clipPath id="startclip">' +
+      '  <clipPath id="startclip' + self.svg.clips + '">' +
       '    <rect x="-4" y="-4" width="35" height="38"/>' +
       '  </clipPath>' +
-      '  <clipPath id="endclip">' +
+      '  <clipPath id="endclip' + self.svg.clips + '">' +
       '    <rect x="20" y="-1" width="' + self.endclipshift + '" height="35"/>' +
       '  </clipPath>' +
       '  <linearGradient id="custom-gradient" x2="0.35" y2="1">' +
@@ -910,6 +912,10 @@ function WfIllustrator(wf_adaptor) { // View  {{{
         subtype = tprop.subtype;
       }
     }
+
+    sym.find('[clip-path]').addBack('[clip-path]').each((_,ele) => {
+      $(ele).attr('clip-path',$(ele).attr('clip-path').replace(/url\(#(startclip|endclip)\)/,'url(#$1' + self.svg.clips + ')'));
+    });
 
     sym.attr('class','activities');
     let sty = { ...self.global_style, ...style };
