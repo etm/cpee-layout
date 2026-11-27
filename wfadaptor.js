@@ -1594,11 +1594,13 @@ function WfDescription(wf_adaptor, wf_illustrator) { // Model {{{
   } //}}}
   var set_details = function(tname,sname,pos,context,simple) { //{{{
     if (simple == undefined || simple == false) {
-      if($(context).attr('id') == undefined) {
+      if($(context).attr('id') != undefined) {
+        $(context).attr('svg-id',  $(context).attr('id'));
+      } else if($(context).attr('eid') != undefined) {
+        $(context).attr('svg-id',  $(context).attr('eid'));
+      } else {
         if(id_counter[tname] == undefined) id_counter[tname] = -1;
         $(context).attr('svg-id', tname + '_' + (++id_counter[tname]));
-      } else {
-        $(context).attr('svg-id',  $(context).attr('id'));
       }
     }
     if (illustrator.elements[sname].label) {
