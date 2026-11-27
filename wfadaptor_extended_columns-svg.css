@@ -42,3 +42,9 @@ svg .move-arrow circle, svg .move-arrow polygon {
   fill: var(--diff-move-arrow, #7b5ea7);
   stroke: none;
 }
+svg .move-arrow.active line {
+  stroke: var(--diff-move-arrow-active, #6a2fc0);
+}
+svg .move-arrow.active circle, svg .move-arrow.active polygon {
+  fill: var(--diff-move-arrow-active, #6a2fc0);
+}

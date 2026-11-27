@@ -97,6 +97,7 @@ function draw_move_arrows(svg,moves,top_shift,dimensions,space) {
       '<polygon points="' + (x - 4) + ',' + (y2 - dir * head) + ' ' + (x + 4) + ',' + (y2 - dir * head) + ' ' + x + ',' + y2 + '"/>' +
     '</g>');
     g.attr('element-id', m.id);
+    g.attr('move-rows', [m.from[0], m.from[1], m.to[0], m.to[1]].join(' ')); // for highlighting the arrow of a row
     g.find('title').text(m.id);
     svg.append(g);
   });
@@ -228,6 +229,8 @@ function draw_extended_columns(graphrealization,max,labels,dimensions,striped) {
           } else {
             tsvg = $X('<text class="label" element-row="' + (val.row - 1) + '" element-id="' + val.element_id + '" x="' + space + '" y="' + (top_shift + dimensions.height * val.row - dimensions.height_shift) + '" xmlns="http://www.w3.org/2000/svg"></text>')
             tsvg.text(col.value);
+            tsvg.attr('label-column', col.column); // for handlers of the column (e.g. the details of a diff)
+            if (col.type != undefined) { tsvg.addClass(col.type); }
             tcolumnsvgs[col.column][val.row] = tsvg;
           }
 

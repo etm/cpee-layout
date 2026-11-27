@@ -30,10 +30,12 @@
 //
 //   diff_name(doc)                    core elements without id/eid get their xydiff key as eid
 //   diff_heights(metrics, doc)        key → rows, from get_svg_metrics() of the drawn doc
-//   diff_pad(old, new, hold, hnew)    → [old', new', marks, moved], padded copies, eid → kind of change, moved keys
+//   diff_pad(old, new, hold, hnew)    → [old', new', marks, moved, changes], padded copies, eid → kind of change, moved keys, xydiff_compare
 //   diff_labels(lold, lnew)           the label rows for both padded drawings
 //   diff_rows(mold, mnew, marks)      the kind of change of every row, for the stripes
 //   diff_move_labels(...)             the 'Diff' column (type move): an arrow per move
+//   diff_detail_labels(...)           the columns Annotations, Documentation, Code, Parameters, Arguments:
+//                                     P, A, C, An, Do where it changed, the changes in a dialog on mouse over
 //
 // As both padded drawings have the same rows, they share one set of label
 // rows: model 1, model 2, then the label columns.
@@ -90,7 +92,7 @@ function diff_spans(metrics, doc) { //{{{
     return sp;
   };
   walk(doc.documentElement.localName);
-  return { all, total };
+  return { all, total, own: span };
 } //}}}
 
 // rows of every core element of doc; with content, only the rows of its core
@@ -190,7 +192,7 @@ function diff_pad(old_doc, new_doc, old_heights, new_heights) { //{{{
     insert(parent, before, ph);
     right.set(oe.key, ph[ph.length - 1]);
   });
-  return [od, nd, marks, moved];
+  return [od, nd, marks, moved, changes];
 } //}}}
 
 // label entries for the 'Diff' column (type move) of draw_extended_columns:
@@ -205,6 +207,116 @@ function diff_move_labels(old_metrics, new_metrics, old_padded, new_padded, move
     res.push({ row: from[0] + 1, element_id: key, label: [{ column: 'Diff', type: 'move', value: { from, to } }] });
   });
   return res;
+} //}}}
+
+// the detail columns: a mark where a category of an updated element changed. In
+// the order of the document (parameters with the arguments inside, code), the
+// less important annotations and documentation last
+const DIFF_DETAIL = ['Parameters', 'Arguments', 'Code', 'Annotations', 'Documentation'];
+// what the column shows where its category changed
+const DIFF_DETAIL_MARK = { 'Parameters': 'P', 'Arguments': 'A', 'Code': 'C', 'Annotations': 'An', 'Documentation': 'Do' };
+
+// the detail column of a part of an update (its path), undefined for the
+// attributes of the core element; text() is the code of a manipulate
+function diff_category(path) { //{{{
+  const top = path.split('/')[0].replace(/\[\d+\]$/, '');
+  if (top == 'parameters') { return /^parameters(\[\d+\])?\/arguments/.test(path) ? 'Arguments' : 'Parameters'; }
+  return { 'code': 'Code', 'text()': 'Code', 'annotations': 'Annotations', 'documentation': 'Documentation' }[top];
+} //}}}
+
+// whether the core element node has the category at all (a manipulate has no
+// parameters, its code is its text)
+function diff_detail_has(node, category) { //{{{
+  const kid = (n, name) => n ? Array.from(n.children).find(c => c.localName == name) : undefined;
+  switch (category) {
+    case 'Parameters':    return !!kid(node, 'parameters');
+    case 'Arguments':     return !!kid(kid(node, 'parameters'), 'arguments');
+    case 'Code':          return !!kid(node, 'code') || (node.localName == 'manipulate' && node.textContent.trim() != '');
+    case 'Annotations':   return !!kid(node, 'annotations');
+    case 'Documentation': return !!kid(node, 'documentation');
+  }
+  return false;
+} //}}}
+
+// label entries for the detail columns: a mark in the row of every updated
+// element (padded new drawing) for each category it has, type diff-detail
+// where the category changed, diff-detail-same (light gray) where not.
+// The first entry has no values, it only fixes the order of the columns:
+// ID and Label of the theme first, then the detail columns.
+// Returns { labels, details }: details is key → category → parts of the update
+function diff_detail_labels(new_metrics, new_padded, changes) { //{{{
+  const { all, own, total } = diff_spans(new_metrics, new_padded);
+  const details = new Map();
+  const labels = [{ row: 1, element_id: '', label: [{ column: 'ID' }, { column: 'Label' }].concat(DIFF_DETAIL.map(column => ({ column, type: 'diff-detail' }))) }];
+  changes.filter(c => c.op == 'update').forEach(c => {
+    const sp = own.get(c.key) || total.get(c.key);
+    if (!sp) return;
+    const d = {};
+    c.parts.forEach(p => {
+      const cat = diff_category(p.path);
+      if (cat) { (d[cat] = d[cat] || []).push(p); }
+    });
+    if (!DIFF_DETAIL.some(cat => d[cat])) return;
+    details.set(c.key, d);
+    const cats = DIFF_DETAIL.filter(cat => d[cat] || diff_detail_has(all.get(c.key).node, cat));
+    labels.push({ row: sp[0] + 1, element_id: c.key, label: cats.map(column => ({
+      column, type: d[column] ? 'diff-detail' : 'diff-detail-same', value: DIFF_DETAIL_MARK[column]
+    })) });
+  });
+  return { labels, details };
+} //}}}
+
+// while the mouse is over a mark of the detail columns (in container), a
+// uidash dialogue (uidash_dialogue.js) shows the changes: old and new value
+// of the atomic parts, the written summary of the others
+function diff_detail_dialog(container, details) { //{{{
+  let dialog = $('ui-dialogue.diff-dialog');
+  if (dialog.length == 0) {
+    dialog = $('<ui-dialogue class="diff-dialog"><ui-dialogue-content></ui-dialogue-content></ui-dialogue>').appendTo('body');
+  }
+  container.off('.diffdetail');
+  container.on('mouseover.diffdetail', 'svg.labelscolumn text.label.diff-detail', (ev) => {
+    const t = $(ev.currentTarget);
+    const column = t.attr('label-column');
+    const parts = (details.get(t.attr('element-id')) || {})[column];
+    if (!parts) return;
+    const content = dialog.children('ui-dialogue-content').empty();
+    content.append($('<h4></h4>').text(column + ' of ' + t.attr('element-id')));
+    // the path inside the category: label, not parameters/label
+    const inside = (path) => path.replace(/^(parameters(\[\d+\])?\/arguments|parameters|code|annotations|documentation)(\[\d+\])?\/?/, '');
+    parts.forEach(p => {
+      const item = $('<div class="diff-part"></div>').appendTo(content);
+      item.append($('<div class="diff-path"></div>').text((p.kind + ' ' + inside(p.path)).trim()));
+      if (p.summary) {
+        item.append($('<ul></ul>').append(p.summary.map(l => $('<li></li>').text(l))));
+      } else {
+        if (p.old !== undefined) { item.append($('<pre class="diff-old"></pre>').text(p.old)); }
+        if (p.new !== undefined) { item.append($('<pre class="diff-new"></pre>').text(p.new)); }
+      }
+    });
+    uidash_dialogue(dialog, t);
+  });
+  container.on('mouseout.diffdetail', 'svg.labelscolumn text.label.diff-detail', () => {
+    uidash_dialogue_close(dialog);
+  });
+} //}}}
+
+// while the mouse is in a row (anything with element-row: symbols, stripes,
+// labels) of area, the move arrows whose blocks contain the row get the class
+// active (wfadaptor_extended_columns.js: move-rows = from first, last, to first, last)
+function diff_move_active(area) { //{{{
+  // only the outermost elements, events bubble through the others anyway
+  area = area.filter((_, e) => !area.toArray().some(o => o !== e && o.contains(e)));
+  const arrows = () => area.find('g.move-arrow');
+  area.off('.diffmove');
+  area.on('mouseover.diffmove', '[element-row]', (ev) => {
+    const r = parseInt($(ev.currentTarget).attr('element-row'));
+    arrows().each((_, g) => {
+      const [a, b, c, d] = $(g).attr('move-rows').split(' ').map(Number);
+      $(g).toggleClass('active', (r >= a && r <= b) || (r >= c && r <= d));
+    });
+  });
+  area.on('mouseout.diffmove', '[element-row]', () => { arrows().removeClass('active'); });
 } //}}}
 
 // the kind of change of every row (add, delete, move, update or undefined),
@@ -263,24 +375,27 @@ function diff_draw(gold, gnew, old_doc, new_doc) { //{{{
   // the originals give the heights, the padded copies are what stays
   draw(gold, od);
   draw(gnew, nd);
-  const [pod, pnd, marks, moved] = diff_pad(od, nd, diff_heights(gold.get_svg_metrics(), od), diff_heights(gnew.get_svg_metrics(), nd));
+  const [pod, pnd, marks, moved, changes] = diff_pad(od, nd, diff_heights(gold.get_svg_metrics(), od), diff_heights(gnew.get_svg_metrics(), nd));
   draw(gold, pod);
   draw(gnew, pnd);
   const mold = gold.get_svg_metrics(), mnew = gnew.get_svg_metrics();
 
   // the same rows on both sides, so one set of label columns after model 2;
-  // the 'Diff' column (arrows for the moves) first
+  // the 'Diff' column (arrows for the moves) first, then the detail columns
   const l = gnew.labels;
-  const labels = diff_move_labels(mold, mnew, pod, pnd, moved).concat(diff_labels(gold.labels.labels, l.labels));
+  const detail = diff_detail_labels(mnew, pnd, changes);
+  const labels = diff_move_labels(mold, mnew, pod, pnd, moved).concat(detail.labels, diff_labels(gold.labels.labels, l.labels));
   draw_extended_columns(gnew, l.max, labels, l.dimensions, l.striped);
+  diff_detail_dialog(gnew.illustrator.svg.label_container, detail.details);
+  diff_move_active(gold.illustrator.svg.container.add(gnew.illustrator.svg.container).add(gnew.illustrator.svg.label_container));
 
   const stripes = gold.illustrator.svg.container.add(gnew.illustrator.svg.container).add(gnew.illustrator.svg.label_container);
   diff_rows(mold, mnew, marks).forEach((kind, row) => {
     if (kind) { stripes.find('rect.stripe[element-row=' + row + ']').addClass('diff-' + kind); }
   });
-  return { old: pod, new: pnd, marks, moved };
+  return { old: pod, new: pnd, marks, moved, changes };
 } //}}}
 
 if (typeof module != 'undefined' && module.exports) {
-  module.exports = { diff_name, diff_heights, diff_pad, diff_labels, diff_rows, diff_move_labels, diff_description, diff_keep_labels, diff_draw };
+  module.exports = { diff_name, diff_heights, diff_pad, diff_labels, diff_rows, diff_move_labels, diff_category, diff_detail_has, diff_detail_labels, diff_description, diff_keep_labels, diff_draw };
 }

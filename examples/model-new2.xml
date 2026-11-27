@@ -186,7 +186,7 @@ data.costs += result.value('costs').to_f * data.nights</finalize>
             </_notes>
           </annotations>
           <documentation>
-            <input>destination and number of nights</input>
+            <input/>
             <output/>
             <implementation>
               <description/>

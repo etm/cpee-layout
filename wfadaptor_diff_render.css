@@ -28,7 +28,8 @@
   --diff-move-odd: #e0d0f5;
   --diff-update: #fffde0;
   --diff-update-odd: #fffbc2;
-  --diff-move-arrow: #6a2fc0; /* the arrows of the 'Diff' column */
+  --diff-move-arrow: #b9a3dc; /* the arrows of the 'Diff' column */
+  --diff-move-arrow-active: #6a2fc0; /* while the mouse is in a row of its blocks */
 }
 svg rect.stripe.even.diff-add    { fill: var(--diff-add); }
 svg rect.stripe.odd.diff-add     { fill: var(--diff-add-odd); }
@@ -38,3 +39,24 @@ svg rect.stripe.even.diff-move   { fill: var(--diff-move); }
 svg rect.stripe.odd.diff-move    { fill: var(--diff-move-odd); }
 svg rect.stripe.even.diff-update { fill: var(--diff-update); }
 svg rect.stripe.odd.diff-update  { fill: var(--diff-update-odd); }
+
+/* the detail columns (Annotations, ..., Arguments) and the contents of their
+   uidash dialogue (uidash_dialogue.css does the bubble) */
+svg text.label.diff-detail { text-decoration: underline dotted; } /* has details on mouse over */
+svg text.label.diff-detail-same { fill: #c8c8c8; } /* the element has it, but it did not change */
+ui-dialogue.diff-dialog { max-width: 40em; font: 12px adwaita-sans, sans-serif; }
+ui-dialogue.diff-dialog h4 { margin: 0 0 0.4em 0; padding-top: 0; font-size: 13px; }
+ui-dialogue.diff-dialog .diff-part + .diff-part { margin-top: 0.6em; }
+ui-dialogue.diff-dialog .diff-path { font-weight: bold; }
+ui-dialogue.diff-dialog ul { margin: 0.2em 0; padding-left: 1.2em; }
+ui-dialogue.diff-dialog pre {
+  margin: 0.2em 0;
+  padding: 0.2em 0.4em;
+  white-space: pre-wrap;
+  font: 11px monospace;
+}
+ui-dialogue.diff-dialog pre::before { display: block; font: 10px adwaita-sans, sans-serif; color: #666; }
+ui-dialogue.diff-dialog pre.diff-old { background: var(--diff-delete); }
+ui-dialogue.diff-dialog pre.diff-old::before { content: 'before'; }
+ui-dialogue.diff-dialog pre.diff-new { background: var(--diff-add); }
+ui-dialogue.diff-dialog pre.diff-new::before { content: 'after'; }

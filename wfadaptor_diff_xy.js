@@ -33,13 +33,16 @@
 // stays, everything else is moved.
 //
 // Everything below a core element, up to the next core elements, is its
-// content. A content part that differs is only mentioned (added, removed,
-// changed), not shown. The parts are the children of the core element
-// (annotations, documentation, ...), except for EXPAND elements, whose
-// children are the parts instead, at any depth: code/prepare, code/finalize,
-// parameters/label, parameters/arguments/to, ... The text of the core element
-// itself (the code of a manipulate) is the part text(), its attributes
-// (endpoint, condition, ...) are listed with old and new value.
+// content, split into parts that are added, removed or changed:
+// - atomic parts, with their old and new value: the attributes of the core
+//   element (@endpoint, @condition, ...), its text (text(), the code of a
+//   manipulate), and below the EXPAND elements every child, at any depth
+//   (code/prepare, code/finalize, parameters/label, parameters/arguments/to,
+//   ...) with its attributes (code/finalize/@output). The value of a child
+//   with elements inside is their XML.
+// - the other children of the core element (annotations, documentation, ...)
+//   as a whole, with a written summary of what changed inside: one line per
+//   added, removed or changed element or attribute.
 //
 // Output:
 //   <diff old="model.xml" new="model-new1.xml">
@@ -47,10 +50,12 @@
 //     <move id="a1" type="call" from-parent="description" to-parent="description" after="e1"/>
 //     <insert id="a5" type="call" parent="description" after="e4"/>
 //     <update id="a2" type="call">
-//       <attribute name="endpoint" old="bookHotel" new="bookHotel2"/>
-//       <changed path="code/finalize"/>
-//       <added path="parameters/arguments/from"/>
-//       <removed path="annotations"/>
+//       <changed path="@endpoint" old="bookHotel" new="bookHotel2"/>
+//       <changed path="code/finalize" old="data.x = 1" new="data.x = 2"/>
+//       <added path="parameters/arguments/from" new="!data.from"/>
+//       <changed path="annotations">
+//         changed _shifting/_shifting_type from "Duration" to "Fixed"
+//       </changed>
 //     </update>
 //   </diff>
 // The new place of an inserted or moved element is its parent and the core
@@ -132,50 +137,79 @@ function canon(node) { //{{{
   return '<' + node.localName + attrs + '>' + Array.from(node.childNodes).map(canon).join('') + '</' + node.localName + '>';
 } //}}}
 
-// the content parts of a core element: path → canonical string
+// attributes without namespace declarations (and without id/eid: the key)
+const plain_attributes = (node) => Array.from(node.attributes)
+  .filter(a => a.name != 'id' && a.name != 'eid' && a.name != 'xmlns' && !a.name.startsWith('xmlns:'));
+// own text, '' if only whitespace
+const text_value = (node) => own_text(node).trim() == '' ? '' : own_text(node);
+
+// the content parts of a core element: path → { value } for atomic parts,
+// { cmp, node } for the others (compared by cmp, summarized from node)
 function parts(core) { //{{{
   const res = new Map();
-  const add = (path, value) => {
+  const add = (path, part) => {
     let p = path, i = 2;
     while (res.has(p)) p = path + '[' + (i++) + ']';
-    res.set(p, value);
+    res.set(p, part);
+    return p;
   };
+  const attrs = (node, prefix) => plain_attributes(node).forEach(a => add(prefix + '@' + a.localName, { value: a.value }));
   const walk = (node, prefix) => {
     elements(node).forEach(child => {
       if (is_core(child)) return;
-      const path = prefix + child.localName;
       if (EXPAND.has(child.localName)) {
-        // the element itself: its attributes and own text
-        add(path, canon_shallow(child));
-        walk(child, path + '/');
+        const p = add(prefix + child.localName, { value: text_value(child) });
+        attrs(child, p + '/');
+        walk(child, p + '/');
+      } else if (prefix != '') { // inside an EXPAND element: atomic
+        const inner = elements(child).length > 0 ? Array.from(child.childNodes).map(canon).join('') : text_value(child);
+        const p = add(prefix + child.localName, { value: inner });
+        attrs(child, p + '/');
       } else {
-        add(path, canon(child));
+        add(child.localName, { cmp: canon(child), node: child });
       }
     });
   };
-  const text = own_text(core).trim();
-  if (text != '') add('text()', own_text(core));
+  attrs(core, '');
+  if (text_value(core) != '') add('text()', { value: text_value(core) });
   walk(core, '');
   return res;
 } //}}}
 
-// an EXPAND element without its child elements
-function canon_shallow(node) { //{{{
-  const attrs = Array.from(node.attributes)
-    .filter(a => a.name != 'xmlns' && !a.name.startsWith('xmlns:'))
-    .map(a => ' ' + a.localName + '="' + escape(a.value) + '"').sort().join('');
-  const text = own_text(node);
-  return '<' + node.localName + attrs + '>' + (text.trim() == '' ? '' : escape(text));
+// the elements and attributes below node: path (relative to node) → value;
+// the value of an element is its text, if it has no elements inside
+function flatten(node) { //{{{
+  const res = new Map();
+  const walk = (node, path) => {
+    const at = (s) => path == '' ? s : path + '/' + s;
+    plain_attributes(node).forEach(a => res.set(at('@' + a.localName), a.value));
+    const kids = elements(node);
+    if (kids.length == 0) {
+      if (path != '' || text_value(node) != '') res.set(path == '' ? '.' : path, text_value(node).trim());
+      return;
+    }
+    const seen = {};
+    kids.forEach(k => {
+      seen[k.localName] = (seen[k.localName] || 0) + 1;
+      walk(k, at(k.localName + (seen[k.localName] > 1 ? '[' + seen[k.localName] + ']' : '')));
+    });
+  };
+  walk(node, '');
+  return res;
 } //}}}
 
-// attributes of a core element, without id/eid and namespace declarations
-function attributes(node) { //{{{
-  const res = new Map();
-  Array.from(node.attributes).forEach(a => {
-    if (a.name == 'id' || a.name == 'eid' || a.name == 'xmlns' || a.name.startsWith('xmlns:')) return;
-    res.set(a.name, a.value);
+// the written summary of the changes from o to n (nodes, or undefined if missing)
+function summarize(o, n) { //{{{
+  const q = (v) => JSON.stringify(v);
+  const of = o ? flatten(o) : new Map(), nf = n ? flatten(n) : new Map();
+  const lines = [];
+  new Set([...of.keys(), ...nf.keys()]).forEach(path => {
+    const a = of.get(path), b = nf.get(path);
+    if (a === undefined) lines.push('added ' + path + (b != '' ? ' ' + q(b) : ''));
+    else if (b === undefined) lines.push('removed ' + path + (a != '' ? ' ' + q(a) : ''));
+    else if (a != b) lines.push('changed ' + path + ' from ' + q(a) + ' to ' + q(b));
   });
-  return res;
+  return lines.length > 0 ? lines : ['changed the order']; // the same elements, in another order
 } //}}}
 
 // longest common subsequence of a and b, weighted: the keys of a that stay
@@ -237,24 +271,26 @@ function xydiff_compare(old_doc, new_doc) { //{{{
   return changes;
 } //}}}
 
-// the changed attributes and content parts of a core element, or undefined
+// the changed content parts of a core element, or undefined: { kind (added,
+// removed, changed), path, old, new } for atomic parts, { kind, path, summary
+// (lines) } for the others
 function update(oe, ne) { //{{{
-  const attrs = [];
-  const oa = attributes(oe.node), na = attributes(ne.node);
-  new Set([...oa.keys(), ...na.keys()]).forEach(name => {
-    if (oa.get(name) !== na.get(name)) attrs.push({ name, old: oa.get(name), new: na.get(name) });
-  });
   const res = [];
   const op = parts(oe.node), np = parts(ne.node);
   new Set([...op.keys(), ...np.keys()]).forEach(path => {
-    if (!op.has(path)) res.push({ kind: 'added', path });
-    else if (!np.has(path)) res.push({ kind: 'removed', path });
-    else if (op.get(path) != np.get(path)) res.push({ kind: 'changed', path });
+    const o = op.get(path), n = np.get(path);
+    const kind = !o ? 'added' : !n ? 'removed' : 'changed';
+    if (kind == 'changed' && (o.node ? o.cmp == n.cmp : o.value == n.value)) return;
+    if ((o || n).node) {
+      res.push({ kind, path, summary: summarize(o && o.node, n && n.node) });
+    } else {
+      res.push({ kind, path, old: o && o.value, new: n && n.value });
+    }
   });
   // same id, other element (e.g. call → manipulate)
   const old_type = oe.type != ne.type ? oe.type : undefined;
-  if (old_type || attrs.length > 0 || res.length > 0) {
-    return { op: 'update', key: ne.key, type: ne.type, old_type, attributes: attrs, parts: res };
+  if (old_type || res.length > 0) {
+    return { op: 'update', key: ne.key, type: ne.type, old_type, parts: res };
   }
 } //}}}
 
@@ -266,7 +302,9 @@ function escape(s) { //{{{
 } //}}}
 
 function xydiff_xml(changes, old_name, new_name) { //{{{
-  const attr = (name, value) => value === undefined ? '' : ' ' + name + '="' + escape(value) + '"';
+  // values can span lines (code): kept in the attribute as character references
+  const attr = (name, value) => value === undefined ? '' : ' ' + name + '="' +
+    escape(value).replace(/\n/g, '&#10;').replace(/\r/g, '&#13;').replace(/\t/g, '&#9;') + '"';
   const ident = (c) => attr(/^[^/]*$/.test(c.key) ? 'id' : 'key', c.key) + attr('type', c.type);
   let out = '<diff' + attr('old', old_name) + attr('new', new_name) + '>\n';
   changes.forEach(c => {
@@ -283,11 +321,14 @@ function xydiff_xml(changes, old_name, new_name) { //{{{
         break;
       case 'update':
         out += '  <update' + ident(c) + attr('old-type', c.old_type) + '>\n';
-        c.attributes.forEach(a => {
-          out += '    <attribute' + attr('name', a.name) + attr('old', a.old) + attr('new', a.new) + '/>\n';
-        });
         c.parts.forEach(p => {
-          out += '    <' + p.kind + attr('path', p.path) + '/>\n';
+          if (p.summary) {
+            out += '    <' + p.kind + attr('path', p.path) + '>\n' +
+                   p.summary.map(l => '      ' + escape(l).replace(/&quot;/g, '"') + '\n').join('') +
+                   '    </' + p.kind + '>\n';
+          } else {
+            out += '    <' + p.kind + attr('path', p.path) + attr('old', p.old) + attr('new', p.new) + '/>\n';
+          }
         });
         out += '  </update>\n';
         break;
