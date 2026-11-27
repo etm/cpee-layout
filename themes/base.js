@@ -551,6 +551,19 @@ function WFAdaptorManifestationBase(adaptor) {
       'mouseout': self.events.mouseout
     }//}}}
   }; /*}}}*/
+  this.elements.empty = { /*{{{*/
+    'type': 'primitive',
+    'illustrator': {//{{{
+      'endnodes': 'this',
+      'noarrow': true, // the arrow passes through: in without arrowhead, out with one
+      'svg': self.adaptor.theme_dir + 'symbols/empty.svg'
+    },//}}}
+    'description': self.adaptor.theme_dir + 'rngs/empty.rng',
+    'permissible_children': function(node,mode) { //{{{
+      return [];
+    }, //}}}
+    'adaptor': {} // not clickable
+  }; /*}}}*/
   this.elements.stop = { /*{{{*/
     'type': 'primitive',
     'illustrator': {//{{{

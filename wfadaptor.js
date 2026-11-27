@@ -193,7 +193,38 @@ function WfAdaptor(theme_base,doit) { // Controller {{{
         self.elements[element] = manifestation.elements[element].adaptor;
       }
     }
-    $.when.apply($, deferreds).then(function(x) {
+    // a file that fails to load must not stop the theme: $.when would never resolve, so nothing would be drawn
+    $.when.apply($, deferreds.map((d) => d.then(null, () => $.Deferred().resolve()))).then(function(x) {
+      // whatever is still a url failed to load: drop it, missing symbols are drawn as unknown
+      const failed = (v) => typeof v === 'string' || v instanceof String || Array.isArray(v);
+      const unknown = () => $X('<svg class="unknown" xmlns="http://www.w3.org/2000/svg">' + // the same as the unknown symbol in set_svg_container
+          '<circle cx="15" cy="15" r="14" class="unkown"/>' +
+          '<text transform="translate(15,20)" class="normal">?</text>' +
+        '</svg>');
+      for (element in manifestation.resources) {
+        if (failed(manifestation.resources[element])) {
+          console.warn('could not load resource', manifestation.resources[element]);
+          delete manifestation.resources[element];
+        }
+      }
+      for (element in manifestation.elements) {
+        let ill = manifestation.elements[element].illustrator;
+        if (ill && failed(ill.svg)) {
+          console.warn('could not load symbol', ill.svg);
+          ill.svg = unknown();
+        } else if (ill && ill.svg && !(ill.svg instanceof $)) {
+          ['start','middle','end'].forEach((p) => {
+            if (failed(ill.svg[p])) {
+              console.warn('could not load symbol', ill.svg[p]);
+              ill.svg[p] = unknown();
+            }
+          });
+        }
+        if (failed(manifestation.elements[element].description)) {
+          console.warn('could not load description', manifestation.elements[element].description);
+          delete manifestation.elements[element].description;
+        }
+      }
       doit(self);
     })
   } //}}}
@@ -325,7 +356,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     for(element in self.elements)
       if(self.elements[element].svg) {
         var sym = $X('<g xmlns="http://www.w3.org/2000/svg"/>').append(self.elements[element].svg.clone().children()); // append all children to symbol
-        $.each(self.elements[element].svg.attr('class').split(/\s+/), function(index, item) { sym.addClass(item); }); // copy all classes from the root node
+        $.each((self.elements[element].svg.attr('class') || '').split(/\s+/), function(index, item) { if (item) sym.addClass(item); }); // copy all classes from the root node (e.g. empty.svg has none)
         self.svg.defs[element] = sym;
       }
     clear();
@@ -1664,7 +1695,7 @@ function WfDescription(wf_adaptor, wf_illustrator) { // Model {{{
     } else { endnodes = [JSON.parse(JSON.stringify(pos))]; } // sets this element as only endpoint (aggregate)
     if(prev[0].row == 0 || prev[0].col == 0) { // this enforces the connection from description to the first element
       connection_case = 3;
-      illustrator.draw.draw_connection(block.svg, { row: 1, col: 1, yoffset: 0 }, conn_target, 0, true);
+      illustrator.draw.draw_connection(block.svg, { row: 1, col: 1, yoffset: 0 }, conn_target, 0, !illustrator.elements[sname].noarrow); // e.g. empty: no arrowhead into nothing
     } else {
       if (illustrator.elements[sname].noarrow == undefined || illustrator.elements[sname].noarrow == false || illustrator.inverted) { // inverted: the arrow points from the marker to the content
         for (let node=0; node < prev.length; node++) {

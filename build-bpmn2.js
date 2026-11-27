@@ -78,7 +78,8 @@ const TYPE_MAP = {
     choose_exclusive_finish: { kind: "exclusiveGateway" },
     alternative: { placeholder: "case" },   // its label names the flow
     otherwise: { placeholder: "default" },  // its label names the flow, without one the flow is the default
-    stop: { placeholder: "pass" }
+    stop: { placeholder: "pass" },
+    empty: { placeholder: "pass" }   // draws nothing, the flow passes through
 };
 const TASK_SUBTYPES = { user: "userTask", service: "serviceTask", script: "scriptTask" };
 const EVENT_SUBTYPES = {
