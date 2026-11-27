@@ -81,8 +81,8 @@ bin/bpmnexport [-lr] [-o FILE] MODEL|TESTSET
 ```
 
 Writes the model as BPMN XML with diagram interchange, laid out as drawn:
-build-bpmn2.js converts the metrics (see svgmetrics), so every symbol and
-label is where the SVG has it. In the browser, build-bpmn2.js provides the same
+wfadaptor_build-bpmn2.js converts the metrics (see svgmetrics), so every symbol and
+label is where the SVG has it. In the browser, wfadaptor_build-bpmn2.js provides the same
 as `bpmn2_convert(pos_matrix, con_list, lr, geometry)`, which returns the XML.
 
 ```sh

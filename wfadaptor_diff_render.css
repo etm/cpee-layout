@@ -1,0 +1,40 @@
+/*
+  This file is part of cpee-layout.
+
+  cpee-layout is free software: you can redistribute it and/or modify it under
+  the terms of the GNU Lesser General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option) any
+  later version.
+
+  cpee-layout is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+  details.
+
+  You should have received a copy of the GNU Lesser General Public License
+  along with cpee-layout (file LICENSE in the main directory). If not, see
+  <http://www.gnu.org/licenses/>.
+*/
+
+/* the colours of a diff (diff_draw in wfadaptor_diff_render.js) */
+
+/* the stripes of changed rows */
+:root {
+  --diff-add: #dcf7d2;
+  --diff-add-odd: #cbeec0;
+  --diff-delete: #fbdcdc;
+  --diff-delete-odd: #f3cbcb;
+  --diff-move: #ece0fa;
+  --diff-move-odd: #e0d0f5;
+  --diff-update: #fffde0;
+  --diff-update-odd: #fffbc2;
+  --diff-move-arrow: #6a2fc0; /* the arrows of the 'Diff' column */
+}
+svg rect.stripe.even.diff-add    { fill: var(--diff-add); }
+svg rect.stripe.odd.diff-add     { fill: var(--diff-add-odd); }
+svg rect.stripe.even.diff-delete { fill: var(--diff-delete); }
+svg rect.stripe.odd.diff-delete  { fill: var(--diff-delete-odd); }
+svg rect.stripe.even.diff-move   { fill: var(--diff-move); }
+svg rect.stripe.odd.diff-move    { fill: var(--diff-move-odd); }
+svg rect.stripe.even.diff-update { fill: var(--diff-update); }
+svg rect.stripe.odd.diff-update  { fill: var(--diff-update-odd); }

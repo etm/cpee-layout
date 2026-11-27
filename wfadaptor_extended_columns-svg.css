@@ -30,3 +30,15 @@ svg rect.resource-column:hover {
   fill: red;
   fill-opacity: 0.1;
 }
+svg .move-arrow line {
+  stroke: var(--diff-move-arrow, #7b5ea7);
+  stroke-width: 1.6;
+}
+svg .move-arrow line.move-span {
+  stroke-dasharray: 0 3.5;
+  stroke-linecap: round;
+}
+svg .move-arrow circle, svg .move-arrow polygon {
+  fill: var(--diff-move-arrow, #7b5ea7);
+  stroke: none;
+}

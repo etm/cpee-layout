@@ -18,7 +18,7 @@
 */
 
 // Exports a CPEE model or testset as BPMN XML, laid out as drawn: the layout
-// (get_svg_metrics in wfadaptor.js) is converted by build-bpmn2.js.
+// (get_svg_metrics in wfadaptor.js) is converted by wfadaptor_build-bpmn2.js.
 
 'use strict';
 
@@ -38,7 +38,7 @@ run('bpmnexport', async () => {
   const { window, graphrealization } = await render(opts.input, opts.theme);
 
   // a browser script like wfadaptor.js, so it runs in the window as well
-  window.eval(fs.readFileSync(path.join(__dirname, '..', 'build-bpmn2.js'), 'utf8'));
+  window.eval(fs.readFileSync(path.join(__dirname, '..', 'wfadaptor_build-bpmn2.js'), 'utf8'));
   const m = graphrealization.get_svg_metrics();
   write(opts, window.bpmn2_convert(m.pos_matrix, m.con_list, m.lr, m.geometry) + '\n');
   window.close();

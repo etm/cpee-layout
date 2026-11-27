@@ -20,7 +20,7 @@
 */
 
 //
-// build-bpmn2.js
+// wfadaptor_build-bpmn2.js
 //
 // Creates BPMN XML from wfadaptor's get_svg_metrics():
 // bpmn2_convert(pos_matrix, con_list, lr, geometry), like david_bpmn_convert of

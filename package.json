@@ -19,10 +19,13 @@
   "files": [
     "wfadaptor.js",
     "wfadaptor.css",
-    "build-bpmn2.js",
-    "extended_columns.js",
-    "extended_columns-label.css",
-    "extended_columns-svg.css",
+    "wfadaptor_build-bpmn2.js",
+    "wfadaptor_diff_xy.js",
+    "wfadaptor_diff_render.js",
+    "wfadaptor_diff_render.css",
+    "wfadaptor_extended_columns.js",
+    "wfadaptor_extended_columns-label.css",
+    "wfadaptor_extended_columns-svg.css",
     "themes/",
     "bin/",
     "lib/",
@@ -34,7 +37,8 @@
   "bin": {
     "svgexport": "bin/svgexport",
     "svgmetrics": "bin/svgmetrics",
-    "bpmnexport": "bin/bpmnexport"
+    "bpmnexport": "bin/bpmnexport",
+    "xydiff": "bin/xydiff"
   },
   "engines": {
     "node": ">=22.22"

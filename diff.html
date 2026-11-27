@@ -1,0 +1,103 @@
+<!--
+  This file is part of cpee-layout.
+
+  cpee-layout is free software: you can redistribute it and/or modify it under
+  the terms of the GNU Lesser General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option) any
+  later version.
+
+  cpee-layout is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+  details.
+
+  You should have received a copy of the GNU Lesser General Public License
+  along with cpee-layout (file LICENSE in the main directory). If not, see
+  <http://www.gnu.org/licenses/>.
+-->
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>CPEE Layout Diff</title>
+
+    <!-- libs, do not modify. When local than load local libs. -->
+    <script type="text/javascript" src="https://cpee.org/js_libs/jquery.min.js"></script>
+    <script type="text/javascript" src="https://cpee.org/js_libs/uidash_util.js"></script>
+
+    <!-- modelling ui -->
+    <script type="text/javascript" src="wfadaptor.js"></script>
+    <script type="text/javascript" src="themes/base.js"></script>
+    <script type="text/javascript" src="wfadaptor_extended_columns.js"></script>
+    <link rel="stylesheet" href="wfadaptor_extended_columns-label.css" type="text/css"/>
+    <link rel="stylesheet" href="wfadaptor_extended_columns-svg.css" type="text/css" data-include-export="true"/>
+
+    <!-- diff -->
+    <script type="text/javascript" src="wfadaptor_diff_xy.js"></script>
+    <script type="text/javascript" src="wfadaptor_diff_render.js"></script>
+
+    <link rel="stylesheet" href="wfadaptor.css" type="text/css" data-include-export="true"/>
+
+    <link rel="preload" href="AdwaitaSans-Regular.ttf" as="font" type="font/ttf" crossorigin="crossorigin"/>
+    <link rel="stylesheet" href="wfadaptor_diff_render.css" type="text/css"/>
+    <style>
+      @font-face {
+        font-family: adwaita-sans;
+        src: url(AdwaitaSans-Regular.ttf);
+      }
+      /* model 1, model 2, then the label columns, all on the same rows */
+      #graphgrid, #names { display: flex; align-items: flex-start; white-space: nowrap; }
+      #names { font-family: adwaita-sans, sans-serif; margin-bottom: 0.5em; }
+      #oldname { overflow: hidden; text-overflow: ellipsis; } /* model 2 has the label columns to run on */
+    </style>
+
+    <script type="text/javascript">
+      // model 1, model 2 and the label columns in #graphgrid (#oldcanvas,
+      // #newcanvas), the names in #oldname, #newname. mold and mnew (models or
+      // testsets) can be overridden by ?old=MODEL&new=MODEL
+      function diff_page(mold, mnew) {
+        const q = new URLSearchParams(window.location.search);
+        const models = { old: q.get('old') || mold, new: q.get('new') || mnew };
+
+        const load = (url) => fetch(url).then(r => {
+          if (!r.ok) { throw new Error(url + ': ' + r.status); }
+          return r.text();
+        }).then(text => {
+          const doc = diff_description(new DOMParser().parseFromString(text, 'application/xml'));
+          if (!doc) { throw new Error(url + ': no <description> found'); }
+          return doc;
+        });
+
+        // a drawing in #NAMEcanvas, resolves when its theme is loaded
+        const adaptor = (name) => new Promise((resolve) => {
+          new WfAdaptor('themes/extended/theme.js', function(graphrealization) {
+            diff_keep_labels(graphrealization);
+            graphrealization.set_svg_container($('#' + name + 'canvas'));
+            graphrealization.set_label_container($('#graphgrid'));
+            resolve(graphrealization);
+          }, { duration: false });
+        });
+
+        $(document).ready(async () => {
+          $('#oldname').text(models.old);
+          $('#newname').text(models.new);
+          const [od, nd] = await Promise.all([load(models.old), load(models.new)]);
+          const gold = await adaptor('old');
+          const gnew = await adaptor('new');
+          diff_draw(gold, gnew, od, nd);
+          $('#oldname').css('width', $('#oldcanvas').outerWidth(true));
+          $('#newname').css('width', $('#newcanvas').outerWidth(true));
+        });
+      }
+      diff_page('examples/model.xml', 'examples/model-new3.xml');
+    </script>
+  </head>
+  <body>
+    <div id='names'><span id='oldname'></span><span id='newname'></span></div>
+    <div id='graphgrid'>
+      <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:x="http://www.w3.org/1999/xlink" id='oldcanvas' class='graphcolumn' width='1' height='1'></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:x="http://www.w3.org/1999/xlink" id='newcanvas' class='graphcolumn' width='1' height='1'></svg>
+    </div>
+  </body>
+</html>

@@ -24,7 +24,8 @@
 // WfAdaptor:
 // Handles interaction between Illustartor and Description
 // e.g. Event fires to Adaptor to insert Element and Illustrator and Description do it
-function WfAdaptor(theme_base,doit) { // Controller {{{
+// opts: { duration: false } does not draw the render time (and so needs less space on the left)
+function WfAdaptor(theme_base,doit,opts = {}) { // Controller {{{
 
   // public variables {{{
     this.illustrator;
@@ -231,6 +232,7 @@ function WfAdaptor(theme_base,doit) { // Controller {{{
 
   // initialize
   this.illustrator = illustrator = new WfIllustrator(this);
+  illustrator.duration = opts.duration !== false;
   this.description = description = new WfDescription(this, this.illustrator);
 
   this.draw_element = function(type,id,label,opts = {}) {
@@ -302,6 +304,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     this.rotated_labels = true;
     this.striped = true;
     this.lr = false;
+    this.duration = true; // draw the render time, left of the graph
     this.wellformed_pre_test = false; // experimental: pre_test loops are drawn reversed
     this.inverted = false; // true while drawing inside such a loop, nested pre_test loops toggle it
     this.global_style = {};
@@ -361,9 +364,10 @@ function WfIllustrator(wf_adaptor) { // View  {{{
       }
     clear();
   } // }}}
-  this.set_svg = function(graph, left = LEFT_GAP, top = TOP_GAP) { // {{{
+  this.set_svg = function(graph, left = (self.duration ? LEFT_GAP : TOP_GAP), top = TOP_GAP) { // {{{
     // left, top: the space from the border to the first symbol. symbols are
-    // drawn width_shift left of their x and height_shift below their row
+    // drawn width_shift left of their x and height_shift below their row.
+    // Without the render time the left gap needs no room for it
     self.gap = { left: left, top: top };
     self.svg.container.append(graph.svg);
     let bb = graph.svg[0].getBBox(); // without the transform below
@@ -514,6 +518,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     return a * 10000 + b * 100 + c;
   } // }}}
   this.set_duration = function(start) { //{{{
+    if (!self.duration) { return; }
     self.svg.container.append(
       $X('<text class="duration" transform="translate(3,' + self.height_shift + ') rotate(90)" xmlns="http://www.w3.org/2000/svg">' +
          Math.trunc(performance.now()-start) + ' ms' +

@@ -64,6 +64,45 @@ function show_dataflow_row_labels() {
   });
 }
 
+// type move: an arrow per move, from the block it was in to the block it is in
+// now (rows, 0-based). A one-row block is its middle; a block of several rows
+// gets a dot in its first and last row, joined by a dotted line, and the arrow
+// runs between the dots that face the other block. A one-row block has a single dot.
+// Moves that share rows get lanes of their own. Returns the width of the lanes
+function draw_move_arrows(svg,moves,top_shift,dimensions,space) {
+  const lane = 12;
+  const head = 7;
+  const dot = 4;
+  const y = (r) => top_shift + dimensions.height_shift/2 + dimensions.height * (r + 0.5);
+  const ends = []; // per lane: the last row it is used
+  moves.slice().sort((a,b) => Math.min(a.from[0],a.to[0]) - Math.min(b.from[0],b.to[0])).forEach((m) => {
+    const top = Math.min(m.from[0],m.to[0]), bottom = Math.max(m.from[1],m.to[1]);
+    let l = ends.findIndex((e) => e < top);
+    if (l < 0) { l = ends.length; ends.push(bottom); } else { ends[l] = bottom; }
+    const x = space + l * lane + lane / 2;
+    const dir = m.to[0] < m.from[0] ? -1 : 1; // up or down
+    const span = (sp) => sp[0] == sp[1] ? '' :
+      '<line class="move-span" x1="' + x + '" y1="' + y(sp[0]) + '" x2="' + x + '" y2="' + y(sp[1]) + '"/>' +
+      '<circle cx="' + x + '" cy="' + y(sp[0]) + '" r="' + dot + '"/>' +
+      '<circle cx="' + x + '" cy="' + y(sp[1]) + '" r="' + dot + '"/>';
+    const y1 = y(dir > 0 ? m.from[1] : m.from[0]); // the origin row facing the destination
+    const y2 = y(dir > 0 ? m.to[0] : m.to[1]) - dir * dot; // the tip, touching the dot of the destination
+    const g = $X('<g xmlns="http://www.w3.org/2000/svg" class="move-arrow">' +
+      '<title></title>' +
+      span(m.from) +
+      span(m.to) +
+      (m.from[0] == m.from[1] ? '<circle cx="' + x + '" cy="' + y1 + '" r="' + dot + '"/>' : '') +
+      (m.to[0] == m.to[1] ? '<circle cx="' + x + '" cy="' + y(m.to[0]) + '" r="' + dot + '"/>' : '') +
+      '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + (y2 - dir * head) + '"/>' +
+      '<polygon points="' + (x - 4) + ',' + (y2 - dir * head) + ' ' + (x + 4) + ',' + (y2 - dir * head) + ' ' + x + ',' + y2 + '"/>' +
+    '</g>');
+    g.attr('element-id', m.id);
+    g.find('title').text(m.id);
+    svg.append(g);
+  });
+  return ends.length * lane;
+}
+
 function draw_extended_columns(graphrealization,max,labels,dimensions,striped) {
   let top_shift = dimensions.top_shift || 0; // the top gap of the graph beyond the default height_shift
   // labels
@@ -83,6 +122,7 @@ function draw_extended_columns(graphrealization,max,labels,dimensions,striped) {
 
   const mapPoints = new Map();
   const tcolumnsvgs = {};
+  const tmoves = {}; // type move: column → [{ id, from, to }]
   const iconsize = 10;
   const space = 5;
 
@@ -97,7 +137,13 @@ function draw_extended_columns(graphrealization,max,labels,dimensions,striped) {
         if (tcolumntype[col.column] == undefined && col.type != undefined) {
           tcolumntype[col.column] = col.type;
         }
-        if (col.value != undefined) {
+        if (col.value != undefined && col.type == 'move') {
+          // a move spans rows, so it is collected for the whole column: { from: [first,last], to: [first,last] }
+          if (!tmoves[col.column]) { tmoves[col.column] = []; }
+          tmoves[col.column].push({ id: val.element_id, from: col.value.from, to: col.value.to });
+          tcolumnsvgs[col.column].moves = true; // the column has content
+          tcolumncount[col.column] += 1;
+        } else if (col.value != undefined) {
           let pos = top_shift + dimensions.height_shift/2 + dimensions.height * (val.row - 1) + (dimensions.height / 2);
           let firstpos = top_shift + dimensions.height_shift/2 + (dimensions.height / 2);
 
@@ -212,6 +258,9 @@ function draw_extended_columns(graphrealization,max,labels,dimensions,striped) {
       for (var i = 0; i < max.row; i++) {
         let node = svgfront.append($(tcolumnsvgs[h][i+1]));
         if (xwidth < node[0].getBBox().width) { xwidth = node[0].getBBox().width; }
+      }
+      if (tcolumntype[h] == 'move') {
+        xwidth = draw_move_arrows(svgfront, tmoves[h], top_shift, dimensions, space);
       }
       xwidth = xwidth + 2 * space;
       if (striped == true) {
