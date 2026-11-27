@@ -1,0 +1,41 @@
+<description xmlns="http://cpee.org/ns/description/1.0">
+  <empty id="a1"/>
+  <call id="a2" endpoint="first">
+    <parameters>
+      <label>First</label>
+      <method>:post</method>
+      <arguments/>
+    </parameters>
+  </call>
+  <empty id="a3"/>
+  <call id="a4" endpoint="second">
+    <parameters>
+      <label>Second</label>
+      <method>:post</method>
+      <arguments/>
+    </parameters>
+  </call>
+  <choose mode="exclusive">
+    <alternative condition="data.x &gt; 0">
+      <call id="a5" endpoint="third">
+        <parameters>
+          <label>Third</label>
+          <method>:post</method>
+          <arguments/>
+        </parameters>
+      </call>
+    </alternative>
+    <otherwise>
+      <empty id="a6"/>
+    </otherwise>
+  </choose>
+  <parallel wait="-1" cancel="last">
+    <parallel_branch>
+      <manipulate id="a7" label="Fourth">data.y = 1</manipulate>
+    </parallel_branch>
+    <parallel_branch>
+      <empty id="a8"/>
+    </parallel_branch>
+  </parallel>
+  <empty id="a9"/>
+</description>

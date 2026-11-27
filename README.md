@@ -45,8 +45,8 @@ needed. Text uses the font "Adwaita Sans", which has to be installed where
 the SVG is viewed, or embedded with `--embed-font` (about 1.2 MB more).
 
 ```sh
-bin/svgexport model.xml > model.svg
-bin/svgexport -lr -o model-lr.svg model.xml
+bin/svgexport examples/model.xml > model.svg
+bin/svgexport -lr -o model-lr.svg examples/model.xml
 ```
 
 Label widths come from the font outlines. Chrome on Linux hints the text and
@@ -71,7 +71,7 @@ tells the orientation: with `-lr` the layout is mirrored at the diagonal, so the
 metrics are too: rows follow the branches and columns the flow.
 
 ```sh
-bin/svgmetrics model.xml > model.json
+bin/svgmetrics examples/model.xml > model.json
 ```
 
 ### bpmnexport
@@ -86,7 +86,7 @@ label is where the SVG has it. In the browser, build-bpmn2.js provides the same
 as `bpmn2_convert(pos_matrix, con_list, lr, geometry)`, which returns the XML.
 
 ```sh
-bin/bpmnexport model.xml > model.bpmn
-bin/bpmnexport -lr -o model-lr.bpmn model.xml
+bin/bpmnexport examples/model.xml > model.bpmn
+bin/bpmnexport -lr -o model-lr.bpmn examples/model.xml
 ```
 
