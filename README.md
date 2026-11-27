@@ -25,18 +25,18 @@ newer. In a checkout, install the dependencies first:
 npm install
 ```
 
-From the npm package they are available as `npx svgexport`, `npx svgmetrics`
-and `npx bpmnexport`, or directly by their names after `npm install -g
+From the npm package they are available as `npx cpee-svgexport`, `npx cpee-svgmetrics`
+and `npx cpee-bpmnexport`, or directly by their names after `npm install -g
 cpee-layout`.
 
 All take a CPEE model (root `<description>`) or a testset, which contains the
 model as a `<description>` in the `http://cpee.org/ns/description/1.0` namespace.
 `-` reads it from stdin instead of a file. The preset theme is used by default, `-lr` uses presetlr (left to right).
 
-### svgexport
+### cpee-svgexport
 
 ```sh
-bin/svgexport [-lr] [-o FILE] [--embed-font] MODEL|TESTSET
+bin/cpee-svgexport [-lr] [-o FILE] [--embed-font] MODEL|TESTSET
 ```
 
 Writes a standalone SVG, the same as the cockpit's SVG export (`get_svg()` in
@@ -45,17 +45,17 @@ needed. Text uses the font "Adwaita Sans", which has to be installed where
 the SVG is viewed, or embedded with `--embed-font` (about 1.2 MB more).
 
 ```sh
-bin/svgexport examples/model.xml > model.svg
-bin/svgexport -lr -o model-lr.svg examples/model.xml
+bin/cpee-svgexport examples/model.xml > model.svg
+bin/cpee-svgexport -lr -o model-lr.svg examples/model.xml
 ```
 
 Label widths come from the font outlines. Chrome on Linux hints the text and
 draws it a little wider, so labels there can lose their last letter.
 
-### svgmetrics
+### cpee-svgmetrics
 
 ```sh
-bin/svgmetrics [-lr] [-o FILE] MODEL|TESTSET
+bin/cpee-svgmetrics [-lr] [-o FILE] MODEL|TESTSET
 ```
 
 Writes the layout as pretty-printed JSON (`get_svg_metrics()` in
@@ -71,22 +71,22 @@ tells the orientation: with `-lr` the layout is mirrored at the diagonal, so the
 metrics are too: rows follow the branches and columns the flow.
 
 ```sh
-bin/svgmetrics examples/model.xml > model.json
+bin/cpee-svgmetrics examples/model.xml > model.json
 ```
 
-### bpmnexport
+### cpee-bpmnexport
 
 ```sh
-bin/bpmnexport [-lr] [-o FILE] MODEL|TESTSET
+bin/cpee-bpmnexport [-lr] [-o FILE] MODEL|TESTSET
 ```
 
 Writes the model as BPMN XML with diagram interchange, laid out as drawn:
-wfadaptor_build-bpmn2.js converts the metrics (see svgmetrics), so every symbol and
+wfadaptor_build-bpmn2.js converts the metrics (see cpee-svgmetrics), so every symbol and
 label is where the SVG has it. In the browser, wfadaptor_build-bpmn2.js provides the same
 as `bpmn2_convert(pos_matrix, con_list, lr, geometry)`, which returns the XML.
 
 ```sh
-bin/bpmnexport examples/model.xml > model.bpmn
-bin/bpmnexport -lr -o model-lr.bpmn examples/model.xml
+bin/cpee-bpmnexport examples/model.xml > model.bpmn
+bin/cpee-bpmnexport -lr -o model-lr.bpmn examples/model.xml
 ```
 

@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/*
+  This file is part of cpee-layout.
+
+  cpee-layout is free software: you can redistribute it and/or modify it under
+  the terms of the GNU Lesser General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option) any
+  later version.
+
+  cpee-layout is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+  details.
+
+  You should have received a copy of the GNU Lesser General Public License
+  along with cpee-layout (file LICENSE in the main directory). If not, see
+  <http://www.gnu.org/licenses/>.
+*/
+
+// Prints the difference between two CPEE models or testsets as XML
+// (wfadaptor_diff_xy.js): inserted, deleted and moved core elements, and the changed
+// content of the others.
+
+'use strict';
+
+const fs = require('fs');
+const { JSDOM } = require('jsdom');
+const { write, run } = require('../lib/render.js');
+const { xydiff_compare, xydiff_xml } = require('../wfadaptor_diff_xy.js');
+
+const CPEENS = 'http://cpee.org/ns/description/1.0';
+const USAGE =
+  'Usage: cpee-xydiff [-o FILE] OLD NEW\n' +
+  '\n' +
+  '  OLD, NEW   CPEE models (<description>) or testsets (their <description> is used),\n' +
+  '             - reads one of them from stdin\n' +
+  '  -o FILE    write the diff to FILE instead of stdout\n';
+
+function parse_args(argv) { //{{{
+  const help = (code) => {
+    (code == 0 ? process.stdout : process.stderr).write(USAGE);
+    process.exit(code);
+  };
+  const opts = { output: null, files: [] };
+  for (let i = 0; i < argv.length; i++) {
+    switch (argv[i]) {
+      case '-o': opts.output = argv[++i]; break;
+      case '-h':
+      case '--help': help(0);
+      default:
+        if (argv[i].startsWith('-') && argv[i] != '-') { help(1); }
+        opts.files.push(argv[i]);
+    }
+  }
+  if (opts.files.length != 2 || opts.files.every(f => f == '-') || (argv.includes('-o') && !opts.output)) { help(1); }
+  return opts;
+} //}}}
+
+// the model in file (- for stdin), as something with a documentElement
+function load(file) { //{{{
+  const doc = new JSDOM(fs.readFileSync(file == '-' ? 0 : file, 'utf8'), { contentType: 'application/xml' }).window.document;
+  if (doc.documentElement.localName == 'description') return doc;
+  const desc = doc.getElementsByTagNameNS(CPEENS, 'description')[0];
+  if (!desc) throw new Error(file + ': no <description> found');
+  return { documentElement: desc }; // all that xydiff_compare uses
+} //}}}
+
+run('cpee-xydiff', async () => {
+  const opts = parse_args(process.argv.slice(2));
+  const [o, n] = opts.files;
+  write(opts, xydiff_xml(xydiff_compare(load(o), load(n)), o, n));
+});

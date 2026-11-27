@@ -27,9 +27,9 @@ const { parse_args, render, write, run, FONT } = require('../lib/render.js');
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-run('svgexport', async () => {
+run('cpee-svgexport', async () => {
   const opts = parse_args(process.argv.slice(2),
-    'Usage: svgexport [-lr] [-o FILE] [--embed-font] MODEL|TESTSET\n' +
+    'Usage: cpee-svgexport [-lr] [-o FILE] [--embed-font] MODEL|TESTSET\n' +
     '\n' +
     '  MODEL|TESTSET   CPEE model (<description>) or testset (its <description> is used),\n' +
     '                  - reads it from stdin\n' +

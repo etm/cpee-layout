@@ -25,9 +25,9 @@
 
 const { parse_args, render, write, run } = require('../lib/render.js');
 
-run('svgmetrics', async () => {
+run('cpee-svgmetrics', async () => {
   const opts = parse_args(process.argv.slice(2),
-    'Usage: svgmetrics [-lr] [-o FILE] MODEL|TESTSET\n' +
+    'Usage: cpee-svgmetrics [-lr] [-o FILE] MODEL|TESTSET\n' +
     '\n' +
     '  MODEL|TESTSET   CPEE model (<description>) or testset (its <description> is used),\n' +
     '                  - reads it from stdin\n' +
