@@ -137,8 +137,10 @@ function diff_pad(old_doc, new_doc, old_heights, new_heights) { //{{{
   const o = DIFF_X.xydiff_collect(od), n = DIFF_X.xydiff_collect(nd);
   const changes = DIFF_X.xydiff_compare(od, nd);
   const moved = new Set(changes.filter(c => c.op == 'move').map(c => c.key));
-  // eid → add, delete, move (placeholders, the rows of the change on both sides) or update
+  // eid → add, delete, move (placeholders, the rows of the change on both sides) or update;
+  // inserted elements are marked themselves too, for the inserts inside a moved block
   const marks = new Map(changes.filter(c => c.op == 'update').map(c => [c.key, 'update']));
+  changes.filter(c => c.op == 'insert').forEach(c => marks.set(c.key, 'add'));
   const only_new = (k) => !o.has(k) || moved.has(k); // inserted or moved: on the left it is a placeholder
   const only_old = (k) => !n.has(k) || moved.has(k); // deleted or moved: on the right it is a placeholder
   const covered = (all, k, test) => { // an ancestor already has a placeholder
@@ -172,10 +174,13 @@ function diff_pad(old_doc, new_doc, old_heights, new_heights) { //{{{
     left.set(ne.key, ph[ph.length - 1]);
   });
 
-  // right: in the order of the old model, directly after the previous old sibling
+  // right: in the order of the old model, directly after the previous old sibling.
+  // Deleted elements inside a moved block get theirs inside the block, where
+  // it is now (only the top of a deleted subtree)
   const right = new Map();
   o.forEach(oe => {
-    if (oe.parent == null || !only_old(oe.key) || covered(o, oe.key, only_old)) return;
+    if (oe.parent == null || !only_old(oe.key)) return;
+    if (n.has(oe.key) ? covered(o, oe.key, only_old) : covered(o, oe.key, k => !n.has(k))) return;
     const prev = oe.pos > 0 ? o.get(oe.parent).children[oe.pos - 1] : undefined;
     let parent, before;
     if (prev !== undefined) {
@@ -324,7 +329,7 @@ function diff_move_active(area) { //{{{
 // A placeholder covers the rows of what it stands for on the other side; an
 // update only colours rows that nothing else does
 function diff_rows(old_metrics, new_metrics, marks) { //{{{
-  const rank = { update: 1, move: 2, add: 2, delete: 2 };
+  const rank = { update: 1, move: 2, add: 3, delete: 3 }; // an add/delete inside a moved block wins
   const rows = [];
   [old_metrics, new_metrics].forEach(m => (m.pos_matrix || []).forEach((row, r) => (row || []).forEach(s => {
     const kind = s && s.eid != null ? marks.get(s.eid) : undefined;
@@ -372,10 +377,17 @@ function diff_draw(gold, gnew, old_doc, new_doc) { //{{{
   const draw = (g, doc) => g.set_description($(doc.cloneNode(true)), true);
   const od = diff_name(old_doc.cloneNode(true)), nd = diff_name(new_doc.cloneNode(true));
 
-  // the originals give the heights, the padded copies are what stays
+  // the originals give the heights, the padded copies are what stays. The
+  // placeholders of the old side cover what the new side shows, which has
+  // placeholders too (deletes inside a moved block): so the new side is padded
+  // and drawn once before, and gives the heights from that
   draw(gold, od);
   draw(gnew, nd);
-  const [pod, pnd, marks, moved, changes] = diff_pad(od, nd, diff_heights(gold.get_svg_metrics(), od), diff_heights(gnew.get_svg_metrics(), nd));
+  const hold = diff_heights(gold.get_svg_metrics(), od);
+  const pre = diff_pad(od, nd, hold, diff_heights(gnew.get_svg_metrics(), nd))[1];
+  draw(gnew, pre);
+  const hnew = diff_heights(gnew.get_svg_metrics(), pre);
+  const [pod, pnd, marks, moved, changes] = diff_pad(od, nd, hold, hnew);
   draw(gold, pod);
   draw(gnew, pnd);
   const mold = gold.get_svg_metrics(), mnew = gnew.get_svg_metrics();
