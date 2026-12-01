@@ -369,6 +369,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     // drawn width_shift left of their x and height_shift below their row.
     // Without the render time the left gap needs no room for it
     self.svg.container.append(graph.svg);
+    let clipped = self.lr ? $('[clip-path]', graph.svg).css('display','none') : $(); // lr: getBBox ignores clipping, the rest of the symbol still covers the visible part
     let bb = graph.svg[0].getBBox(); // without the transform below
     if (self.lr) { // lr: rotated labels can reach above the symbols, the gap is added to that
       let rot = $('text.label.rotate', graph.svg).css('display','none');
@@ -376,6 +377,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
       rot.css('display','');
       top = top + Math.max(0, bs.x - bb.x);
     }
+    clipped.css('display','');
     self.gap = { left: left, top: top };
 
     let w = self.dim.get_x_max(0,graph.max.row,graph.max.col,'start');
