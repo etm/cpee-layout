@@ -70,7 +70,6 @@ function WfAdaptor(theme_base,doit,opts = {}) { // Controller {{{
   function loadTheme(doit) { //{{{
     manifestation = new WFAdaptorManifestation(self);
     illustrator.compact = manifestation.compact == true ? true : false;
-    illustrator.rotated_labels = manifestation.rotated_labels == true ? true : false;
     illustrator.striped = manifestation.striped == true ? true : false;
     illustrator.lr = manifestation.lr == true ? true : false;
     illustrator.wellformed_pre_test = manifestation.wellformed_pre_test == true ? true : false;
@@ -301,7 +300,6 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     this.dim.labels = {}; // the shown label of each cell ('row,col'), for the metrics only
     this.dim.rows = []; // lr only: start and size of each symbol along the rows
     this.compact = true;
-    this.rotated_labels = true;
     this.striped = true;
     this.lr = false;
     this.duration = true; // draw the render time, left of the graph
@@ -1032,7 +1030,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
             set_x_cond(row,col,dstart,pos.x + width - self.endclipshift - 4 + this.get_width(end) + 2 * self.width_shift_label,sname,title,subtype,sty,id);
           } else {
             let tdim = 0;
-            if (self.rotated_labels && self.elements[sname].rotatelabels != false) {
+            if (self.elements[sname].rotatelabel == true) {
               lab.addClass('rotate');
               tdim = self.width;
             } else {
@@ -1098,7 +1096,10 @@ function WfIllustrator(wf_adaptor) { // View  {{{
   var draw_border = this.draw.draw_border = function(id, p1, p2, group, yshrink) { // {{{
     yshrink = yshrink || 0;
     let bstart = get_x(p1.row,p1.col,'border from');
-    let bend = get_x_plus(p1.row,p2.row,p2.col,'border to');
+    let bend = 0;
+    for (let c=p1.col; c<=p2.col; c++) { // the last column can be empty, e.g. after an otherwise
+      bend = Math.max(bend, get_x_plus(p1.row,p2.row,c,'border to'));
+    }
     group.prepend($X('<rect element-id="' + id + '" x="' + (bstart - 1.1 * self.width_shift - self.group_extend) + '" ' +
         'y="' + (get_row(p1.row,p1.col)+self.height_shift/2-self.group_extend+yshrink) + '" ' +
         'width="' + (bend-bstart+2*self.group_extend) + '" ' +
@@ -1107,7 +1108,10 @@ function WfIllustrator(wf_adaptor) { // View  {{{
   } // }}}
   var draw_tile = this.draw.draw_tile = function(id, p1, p2, group, yshrink=0) { // {{{
     let bstart = get_x(p1.row,p1.col,'tile from');
-    let bend = get_x_plus(p1.row,p2.row,p2.col,'tile to');
+    let bend = 0;
+    for (let c=p1.col; c<=p2.col; c++) { // the last column can be empty, e.g. after an otherwise
+      bend = Math.max(bend, get_x_plus(p1.row,p2.row,c,'tile to'));
+    }
     group.prepend($X('<rect element-id="' + id + '" x="' + (bstart - 1.1 * self.width_shift - self.group_extend) + '" ' +
         'y="' + (get_row(p1.row,p1.col)+self.height_shift/2-self.group_extend+yshrink) + '" ' +
         'width="' + (bend-bstart+2*self.group_extend) + '" ' +
