@@ -72,6 +72,7 @@ function WfAdaptor(theme_base,doit,opts = {}) { // Controller {{{
     illustrator.compact = manifestation.compact == true ? true : false;
     illustrator.striped = manifestation.striped == true ? true : false;
     illustrator.lr = manifestation.lr == true ? true : false;
+    illustrator.label_rotation = manifestation.label_rotation != undefined ? manifestation.label_rotation : 30;
     illustrator.wellformed_pre_test = manifestation.wellformed_pre_test == true ? true : false;
     illustrator.theme_gap = { left: manifestation.left_gap, top: manifestation.top_gap }; // undefined: the defaults of set_svg
     description.source = manifestation.source;
@@ -302,6 +303,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     this.compact = true;
     this.striped = true;
     this.lr = false;
+    this.label_rotation = 30; // degrees, for the labels of elements with rotatelabel
     this.duration = true; // draw the render time, left of the graph
     this.wellformed_pre_test = false; // experimental: pre_test loops are drawn reversed
     this.inverted = false; // true while drawing inside such a loop, nested pre_test loops toggle it
@@ -1038,6 +1040,7 @@ function WfIllustrator(wf_adaptor) { // View  {{{
             let tdim = 0;
             if (self.elements[sname].rotatelabel == true) {
               lab.addClass('rotate');
+              lab.css('transform','translateY(10px) rotate(-' + self.label_rotation + 'deg)');
               tdim = self.width;
             } else {
               tdim = Math.max(self.width, this.get_label_end(lab,sym) + self.width_shift_label);
