@@ -164,7 +164,7 @@ noted; unset booleans behave as `false`/absent.
 | `border` | `'visual' \| 'structural'` | Draws a dashed rounded-rect box around the element's block. `'visual'`: just decoration — connections still terminate at/leave from the icon itself (used by `parallel_branch_event`, `group`). `'structural'`: in addition, incoming/outgoing connections stop at the **border edge** instead of the icon (see below) — currently only `critical` uses this. |
 | `closing_symbol` | string (element key) | Name of another element (usually a `parent`-linked sibling-type, e.g. `critical_finish`, `parallel_finish`, `choose_finish`, `loop_finish`) drawn automatically right after this element's children, to visually "close" the block. Also makes the `border`/tile rect grow one extra row to enclose it. |
 | `wide` | `true` | Marks an icon as occupying its own extra grid column instead of reusing the block's first row's column — **"only for the special case of variable parallel, only `event_end` has it, all others should reference the first row"**. Don't set this unless you're doing exactly that. |
-| `noarrow` | `true \| false` | When `true`, suppresses the normal incoming arrow and instead uses the alternate "straight join line, no arrowhead" routing. Used by `parallel_branch_event` (`noarrow: false` there, i.e. explicit default). `empty` uses it with an empty, non-clickable `empty.svg` and `'adaptor': {}`: nothing is drawn, the arrow passes straight through its cell. |
+| `noarrow` | `true \| false` | When `true`, suppresses the normal incoming arrow and instead uses the alternate "straight join line, no arrowhead" routing. Used by `parallel_branch_event` (`noarrow: false` there, i.e. explicit default). |
 | `expansion` | `function(node) → 'vertical' \| 'horizontal'` | For `type: 'complex'` elements: do children stack as a sequential column (`'vertical'`, e.g. `critical`, `parallel_branch`, `group`) or lay out side-by-side (`'horizontal'`, e.g. `choose`'s alternatives, `parallel`'s branches when it has non-`parallel_branch` children)? |
 | `col_shift` | `function(node) → boolean` | Whether entering this element's children indents them one grid column to the right (nested visual indentation, matching a drawn border/tile box). `true` for `parallel`, `group`; `false` for `critical` (its structural border is tight against the icon's own column, no extra indent). |
 | `resolve_symbol` | `function(node, shift)` returning an element key, **or** a literal string | Redirects which element's *icon* gets drawn for this XML tag, without changing the tag itself or its RNG schema — e.g. `choose_finish` picks between `choose_inclusive_finish`/`choose_exclusive_finish` based on `node`'s `mode` attribute; `parallel_branch` picks between `parallel_branch_normal`/`parallel_branch_event` based on the `shift` argument (which is that element's own `col_shift(node)` result). |
@@ -320,17 +320,6 @@ If your icon has **no label and no state variation**, skip the `part-*` wrapping
 and just put shapes directly under `<svg>` — that's what most simple icons (`start.svg`,
 `stop.svg`, `escape.svg`, the original `critical.svg`) do.
 
-**Endpoint icons** (from `get_symbol`, e.g. the icons of cpee-resources) replace parts of
-the theme's call symbol, part by part:
-
-* Only `part-normal` (or no `part-*` groups at all, then everything is the normal part):
-  the icon has no place for a label, so **no label is drawn**, also in themes with labels
-  (`compact`). The theme's start, middle and end are dropped.
-* Otherwise each part the icon brings replaces the theme's part; missing parts come from
-  the theme. Without a `part-start`, the icon's `part-normal` is used as start (clipped like
-  the theme's start). With a `part-middle` but no `part-end`, the theme's end is dropped as
-  well, so the middle is not clipped after the label.
-
 ---
 
 ## 7. Styling Elements - CSS class reference
@@ -356,7 +345,6 @@ one-off tweaks, e.g. `style="fill:none;"`).
 | `.unknown` | Fallback style used for the placeholder icon when an element type can't be resolved. |
 | `.gen` | `fill:ButtonFace` themed generic/system look — rarely used directly in icons. |
 | `.standwithout` / `.standtrans` | Background-colored fill only, no stroke rule of its own — thin helper classes for shapes that only need a fill. |
-| `.standline` | Dark stroke (`stroke-width:1.6`, round caps and joins), no fill rule of its own — for `<line>`s, e.g. the top and bottom border of `call.svg`'s `part-middle`, usually combined with `.execstyle`. |
 | `.edge` (on `<line>`/`<path>`) | The connection/arrow line style (`stroke-width:2`, no fill). Applied automatically by `draw_connection`, not something you put in an icon file. |
 | `.block` (on the border `<rect>`) | The dashed outline box drawn by `draw_border` (`border: 'visual' \| 'structural'`). Applied automatically, not authored in an icon. |
 | `.tile` (on the background `<rect>`) | The translucent highlight box drawn by `draw_tile` for every `type: 'complex'` element. Applied automatically. |
