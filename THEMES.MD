@@ -92,7 +92,7 @@ WFAdaptorManifestation = class extends WFAdaptorManifestationBase {
 
     // per-element overrides
     this.elements.critical.illustrator.label = function(node) { ... };
-    this.elements.choose.illustrator.rotatelabel = true; // label drawn at -30deg
+    this.elements.choose.illustrator.rotatelabel = true; // label drawn at -45deg
   }
 }
 ```
@@ -172,7 +172,7 @@ noted; unset booleans behave as `false`/absent.
 | `style` | `function(node) → {cssProperty: value, ...}` | Per-instance inline style applied to every shape carrying the `.colorstyle` class inside this icon. Typically used to let a user set a custom color per node, e.g. `{'fill': $(node).attr('color')}`. |
 | `info` | `function(node) → {attrName: value, ...}` | Extra HTML attributes stamped onto the drawn element (e.g. `element-endpoint`, `element-alt_id`), consumed later for lookups/menu icon rendering. |
 | `final` | `true` | Marks this element as a true dead-end (used by `terminate`) — downstream connection logic skips drawing anything past a `final` endpoint. |
-| `rotatelabel` | `true \| false` | Draws the label rotated (-30deg, compact themes only). Default `false`. Inherited by elements with this element as `parent`. |
+| `rotatelabel` | `true \| false` | Draws the label rotated (-45deg, compact themes only). Default `false`. Inherited by elements with this element as `parent`. |
 | `mark_position` | `'left' \| 'right'` | Corner of the icon where the engine puts the hover/mark marker (the circle with the checkmark), top left by default. Use `'right'` when the icon's label is on its left, e.g. presetlr's `loop_finish`. |
 | `implied` | `{ type, x, y }` | The icon also draws another symbol in a neighbouring cell, `x`/`y` cells away in the icon's own coordinates (lr mirrors the icon, the engine accounts for it). It changes nothing in the drawing, but `get_svg_metrics` records a symbol of that `type` (with the icon's `eid`) there, unless a real symbol is in that cell. E.g. `parallel_branch_event` draws the start circle of the branch: `{ type: 'event_start', x: 1 }`, presetlr below the signal with `y: 1`. |
 | `hidelabel` | `true \| false` | The label is drawn invisible (`.label.invisible`), but still takes its space, e.g. presetlr's `loop_tail` uses the condition only to make the outgoing arrow as long as the label. It is not in the metrics (`get_svg_metrics`). |

@@ -366,9 +366,15 @@ function WfIllustrator(wf_adaptor) { // View  {{{
     // left, top: the space from the border to the first symbol. symbols are
     // drawn width_shift left of their x and height_shift below their row.
     // Without the render time the left gap needs no room for it
-    self.gap = { left: left, top: top };
     self.svg.container.append(graph.svg);
     let bb = graph.svg[0].getBBox(); // without the transform below
+    if (self.lr) { // lr: rotated labels can reach above the symbols, the gap is added to that
+      let rot = $('text.label.rotate', graph.svg).css('display','none');
+      let bs = graph.svg[0].getBBox();
+      rot.css('display','');
+      top = top + Math.max(0, bs.x - bb.x);
+    }
+    self.gap = { left: left, top: top };
 
     let w = self.dim.get_x_max(0,graph.max.row,graph.max.col,'start');
     if (w == 0) { w = bb.x + bb.width + self.width_shift; }

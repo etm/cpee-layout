@@ -341,7 +341,7 @@ svg text.label.standalone {
   paint-order: stroke markers fill;
 }
 svg text.label.rotate {
-  transform: translateY(10px) rotate(-30deg);
+  transform: translateY(10px) rotate(-45deg);
 }
 svg text.label.invisible {
   visibility: hidden;
