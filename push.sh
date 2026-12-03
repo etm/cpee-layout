@@ -13,7 +13,7 @@ cp -rL package.json README.md LICENSE $(node -p "require('./package.json').files
 
 # npm ignores a custom browser command and always calls xdg-open, so shadow it
 # with the script that shows the login url as a qr code
-ln -s "$HOME/bin/qr-browser.js" "$BIN/xdg-open"
+ln -s "$HOME/bin/qr-browser" "$BIN/xdg-open"
 export PATH="$BIN:$PATH"
 
 npm whoami > /dev/null 2>&1 || npm login
