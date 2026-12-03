@@ -1444,7 +1444,7 @@ function WfDescription(wf_adaptor, wf_illustrator) { // Model {{{
 
     var children = $(root).children().filter(function(){ return this.localName[0] != '_'; });
     if (illustrator.inverted && root_expansion != 'horizontal') { children = $(children.get().reverse()); } // wellformed_pre_test: everything inside is drawn in reverse order, but not the branches
-    children.each(function() {
+    children.each(function(index) {
       var context = this;
       var tname = context.tagName;
       var sname = sym_name(tname,context);
@@ -1456,7 +1456,7 @@ function WfDescription(wf_adaptor, wf_illustrator) { // Model {{{
       if(root_expansion == 'vertical') { pos.row++; }
       if(root_expansion == 'horizontal')  {
         // for noindent themes do not indent the first column
-        if (!pos.noindent || (pos.noindent && endnodes.length > 1)) {
+        if (!pos.noindent || index > 0) {
           illustrator.dim.set_x(pos.row,pos.col,illustrator.width);
           pos.col++;
         }
