@@ -41,7 +41,8 @@
 // the bpmn-js default height (rows are vertical in lr as well)
 const SYM = 30;           // symbol size
 const TASK_H = 80;        // task height, as bpmn-js; its icon is in the top left corner, so one line of text stays below it
-const ROW = TASK_H + 10;  // row distance, the gap stays as in the svg
+const ROW = TASK_H + 30;  // row distance, the gap has to fit an arrow
+const ROW_LR = TASK_H + 10; // lr: the flow runs along the rows, the gap stays as in the svg
 const GAP = 10;           // space between a task and the next symbol
 const SPACE = 10;         // extra space in front of every column, the svg is a bit tight for bpmn
 const PAD = 20;          // tasks are this much wider on both sides, bpmn-js puts its text close to the border
@@ -103,13 +104,14 @@ function xmlSignavioBg(color) { // Signavio: background color per shape
 // 1) nodes: kind is the BPMN element, or null for placeholders. Names are the
 // labels only, the svg has no room for more. x is where the symbol is drawn,
 // mid the middle of its row, labelBox where its label is, relative to the symbol
-function buildNodes(matrix, geometry) {
+function buildNodes(matrix, geometry, lr) {
     const nodes = new Map();
+    const dist = lr ? ROW_LR : ROW;
     let n = 0;
     matrix.forEach((row, r) => (row || []).forEach((cell, c) => {
         if (!cell) return;
         const t = TYPE_MAP[cell.type] || { task: true };
-        const node = { r, c, x: cell.x - geometry.shift + SPACE * c, mid: r * ROW + geometry.top + TASK_H / 2, width: cell.width, fill: cell.fill, id: "n" + (++n), kind: null, label: cell.label || null };
+        const node = { r, c, x: cell.x - geometry.shift + SPACE * c, mid: r * dist + geometry.top + TASK_H / 2, width: cell.width, fill: cell.fill, id: "n" + (++n), kind: null, label: cell.label || null };
         const l = cell.label_box;
         if (l) node.labelBox = { dx: l.x - (cell.x - geometry.shift), dy: l.y - (geometry.top + r * geometry.row), w: l.width, h: l.height };
         if (!t.task) {
@@ -294,7 +296,7 @@ ${di}
 // returns the BPMN XML as a string
 function bpmn2_convert(dpm, dcl, lr, geometry) {
     if (!Array.isArray(dpm) || !Array.isArray(dcl) || typeof lr !== "boolean" || !geometry) throw new Error("bpmn2_convert: needs pos_matrix, con_list, lr and geometry of get_svg_metrics");
-    const nodes = buildNodes(dpm, geometry);
+    const nodes = buildNodes(dpm, geometry, lr);
     return generateXML(nodes, buildFlows(nodes, dcl), lr);
 }
 
