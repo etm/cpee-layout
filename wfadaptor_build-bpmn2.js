@@ -37,12 +37,12 @@
 //   4) xml     process and diagram interchange
 //
 
-// the svg rows (geometry.row apart) are spread to ROW here, so that tasks have
-// the bpmn-js default height (rows are vertical in lr as well)
+// the svg rows (geometry.row apart) are spread here, so that tasks have the
+// bpmn-js default height (rows are vertical in lr as well)
 const SYM = 30;           // symbol size
 const TASK_H = 80;        // task height, as bpmn-js; its icon is in the top left corner, so one line of text stays below it
-const ROW = TASK_H + 30;  // row distance, the gap has to fit an arrow
-const ROW_LR = TASK_H + 10; // lr: the flow runs along the rows, the gap stays as in the svg
+const ROW_GAP = 30;       // td: space between the rows, has to fit an arrow. Rows are as high as a task, or a symbol if they have no task
+const ROW_LR = TASK_H + 10; // lr: row distance, the flow runs along the rows, the gap stays as in the svg
 const GAP = 10;           // space between a task and the next symbol
 const SPACE = 10;         // extra space in front of every column, the svg is a bit tight for bpmn
 const PAD = 20;          // tasks are this much wider on both sides, bpmn-js puts its text close to the border
@@ -106,12 +106,11 @@ function xmlSignavioBg(color) { // Signavio: background color per shape
 // mid the middle of its row, labelBox where its label is, relative to the symbol
 function buildNodes(matrix, geometry, lr) {
     const nodes = new Map();
-    const dist = lr ? ROW_LR : ROW;
     let n = 0;
     matrix.forEach((row, r) => (row || []).forEach((cell, c) => {
         if (!cell) return;
         const t = TYPE_MAP[cell.type] || { task: true };
-        const node = { r, c, x: cell.x - geometry.shift + SPACE * c, mid: r * dist + geometry.top + TASK_H / 2, width: cell.width, fill: cell.fill, id: "n" + (++n), kind: null, label: cell.label || null };
+        const node = { r, c, x: cell.x - geometry.shift + SPACE * c, mid: r * ROW_LR + geometry.top + TASK_H / 2, width: cell.width, fill: cell.fill, id: "n" + (++n), kind: null, label: cell.label || null };
         const l = cell.label_box;
         if (l) node.labelBox = { dx: l.x - (cell.x - geometry.shift), dy: l.y - (geometry.top + r * geometry.row), w: l.width, h: l.height };
         if (!t.task) {
@@ -132,6 +131,14 @@ function buildNodes(matrix, geometry, lr) {
     // every column after one with a task moves by the width tasks gain
     const taskCols = new Set([...nodes.values()].filter(isTask).map((n) => n.c));
     for (const n of nodes.values()) n.x += 2 * PAD * [...taskCols].filter((c) => c < n.c).length;
+    if (!lr) { // the same for the rows: only those with a task are as high as a task
+        const taskRows = new Set([...nodes.values()].filter(isTask).map((n) => n.r));
+        const height = matrix.map((_, r) => taskRows.has(r) ? TASK_H : SYM);
+        for (const n of nodes.values()) {
+            n.rowHeight = height[n.r];
+            n.mid = geometry.top + height.slice(0, n.r).reduce((sum, h) => sum + h + ROW_GAP, 0) + n.rowHeight / 2;
+        }
+    }
     return nodes;
 }
 
@@ -195,7 +202,7 @@ function route(flow, lr, nodes) {
     const box = (n) => {
         const b = bounds(n);
         const s = { x: n.kind ? b.x + SYM / 2 : b.x, y: n.mid }; // the symbol, not the label
-        const next = n.mid + ROW / 2; // between this row and the next
+        const next = n.mid + (n.rowHeight + ROW_GAP) / 2; // td: between this row and the next
         return lr ? { n, a: s.x, c: s.y, a0: b.x, a1: b.x + b.w, c0: b.y, c1: b.y + b.h, turn: GAP / 2 }
                   : { n, a: s.y, c: s.x, a0: b.y, a1: b.y + b.h, c0: b.x, c1: b.x + b.w, turn: next - (b.y + b.h) };
     };
